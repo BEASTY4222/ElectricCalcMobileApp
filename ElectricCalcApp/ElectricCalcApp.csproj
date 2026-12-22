@@ -29,7 +29,7 @@
         <MauiXamlInflator>SourceGen</MauiXamlInflator>
 
         <!-- Display name -->
-        <ApplicationTitle>ElectricCalcApp</ApplicationTitle>
+        <ApplicationTitle>Electric Calc</ApplicationTitle>
 
         <!-- App Identifier -->
         <ApplicationId>com.companyname.electriccalcapp</ApplicationId>

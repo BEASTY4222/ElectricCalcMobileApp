@@ -1,39 +1,40 @@
 ﻿@page "/"
 @using ElectricCalcApp.Services
+@using Microsoft.Maui.Storage
+@inject NavigationManager Navigation
 
-<PageTitle>Electrical Calculators</PageTitle>
+<PageTitle>Електротехнически калкулатори</PageTitle>
 
-<main class="app-shell">
+<main class="app-shell" data-theme="@theme">
+    <div class="settings-bar">
+        <span>@BulgarianText.Translate("Settings")</span>
+        <label for="theme-select">@BulgarianText.Translate("Theme")</label>
+        <select id="theme-select" class="field-control theme-select" value="@theme" @onchange="SetTheme">
+            <option value="light">@BulgarianText.Translate("Light mode")</option>
+            <option value="dark">@BulgarianText.Translate("Dark mode")</option>
+        </select>
+    </div>
     <header class="hero-panel">
-        <div class="hero-kicker"><span class="hero-mark">⚡</span> POCKET ELECTRICAL TOOLKIT</div>
-        <h1>Electrical calculators</h1>
-        <p>Practical estimates for cables, loads, lighting, and energy. Choose a tool to get started.</p>
-        <div class="hero-tags">
-            <span>20 calculators</span>
-            <span>Metric units</span>
-            <span>Material comparisons</span>
-        </div>
+        <h1>Електротехнически калкулатори</h1>
     </header>
 
-    <section class="catalog-section" aria-label="Calculator catalog">
+    <section class="catalog-section" aria-label="Каталог с калкулатори">
         <div class="section-heading">
             <div>
-                <p class="section-kicker">TOOLS</p>
-                <h2>Find a calculator</h2>
+                <h2>Калкулатори</h2>
             </div>
-            <span class="catalog-count">@FilteredCalculators.Count() tools</span>
         </div>
 
         <label class="search-box">
             <span aria-hidden="true">⌕</span>
-            <input type="search" placeholder="Search cables, voltage, energy..." aria-label="Search calculators" @bind="searchText" @bind:event="oninput" />
+            <input type="search" placeholder="@BulgarianText.Translate("Search cables, voltage, energy...")" aria-label="Търсене на калкулатори" @bind="searchText" @bind:event="oninput" />
         </label>
 
-        <div class="category-list" aria-label="Filter by category">
+        <div class="category-list" aria-label="Филтриране по категория">
             @foreach (var category in Categories)
             {
                 <button type="button" class="category-chip @(activeCategory == category ? "is-active" : string.Empty)" aria-pressed="@(activeCategory == category)" @onclick="() => activeCategory = category">
-                    @category
+                    @BulgarianText.Translate(category)
                 </button>
             }
         </div>
@@ -41,12 +42,12 @@
         <div class="calculator-grid">
             @foreach (var calculator in FilteredCalculators)
             {
-                <button type="button" class="calculator-card @(SelectedCalculator?.Id == calculator.Id ? "is-selected" : string.Empty)" @onclick="() => SelectCalculator(calculator)">
+                <button type="button" class="calculator-card" @onclick="() => OpenCalculator(calculator)">
                     <span class="calculator-icon" aria-hidden="true">@calculator.Icon</span>
                     <span class="calculator-card-copy">
-                        <span class="calculator-category">@calculator.Category</span>
-                        <span class="calculator-title">@calculator.Name</span>
-                        <span class="calculator-description">@calculator.Description</span>
+                    <span class="calculator-category">@BulgarianText.Translate(calculator.Category)</span>
+                    <span class="calculator-title">@BulgarianText.Translate(calculator.Name)</span>
+                    <span class="calculator-description">@BulgarianText.Translate(calculator.Description)</span>
                     </span>
                     <span class="card-arrow" aria-hidden="true">↗</span>
                 </button>
@@ -55,208 +56,43 @@
 
         @if (!FilteredCalculators.Any())
         {
-            <div class="empty-state">No calculators match this search. Try another term or category.</div>
+            <div class="empty-state">@BulgarianText.Translate("No calculators match this search. Try another term or category.")</div>
         }
     </section>
 
-    @if (SelectedCalculator is not null)
-    {
-        <section class="calculator-workspace" aria-labelledby="active-calculator-title">
-            <div class="workspace-heading">
-                <div class="workspace-icon" aria-hidden="true">@SelectedCalculator.Icon</div>
-                <div class="workspace-title">
-                    <p class="section-kicker">@SelectedCalculator.Category</p>
-                    <h2 id="active-calculator-title">@SelectedCalculator.Name</h2>
-                    <p>@SelectedCalculator.Description</p>
-                </div>
-                <button type="button" class="icon-button" aria-label="Close calculator" @onclick="CloseCalculator">×</button>
-            </div>
-
-            <div class="calculator-content">
-                <div class="input-panel">
-                    <h3>Enter your values</h3>
-                    <div class="input-grid">
-                        @foreach (var field in SelectedCalculator.Fields)
-                        {
-                            <label class="field-group" for="field-@field.Key">
-                                <span class="field-label">@field.Label</span>
-                                @if (field.Type == CalculatorFieldType.Choice)
-                                {
-                                    <select id="field-@field.Key" class="field-control" value="@inputValues[field.Key]" @onchange="args => SetField(field.Key, args.Value?.ToString() ?? string.Empty)">
-                                        @foreach (var option in field.Options ?? [])
-                                        {
-                                            <option value="@option.Value">@option.Label</option>
-                                        }
-                                    </select>
-                                }
-                                else
-                                {
-                                    <span class="input-with-unit">
-                                        <input id="field-@field.Key" class="field-control" type="number" step="any" min="@field.Minimum" max="@field.Maximum" inputmode="decimal" @bind="inputValues[field.Key]" @bind:event="oninput" />
-                                        @if (!string.IsNullOrWhiteSpace(field.Unit))
-                                        {
-                                            <span class="input-unit">@field.Unit</span>
-                                        }
-                                    </span>
-                                }
-                            </label>
-                        }
-                    </div>
-
-                    @if (!string.IsNullOrWhiteSpace(errorMessage))
-                    {
-                        <p class="form-error" role="alert">@errorMessage</p>
-                    }
-
-                    <div class="form-actions">
-                        <button type="button" class="primary-button" @onclick="Calculate">Calculate results <span aria-hidden="true">→</span></button>
-                        <button type="button" class="secondary-button" @onclick="ResetInputs">Reset</button>
-                    </div>
-                </div>
-
-                @if (calculationResult is not null)
-                {
-                    <section class="result-panel" aria-live="polite" aria-label="Calculation results">
-                        <div class="result-banner">
-                            <p class="section-kicker">RESULT</p>
-                            <p class="result-label">@calculationResult.Headline</p>
-                            <p class="result-value">@calculationResult.PrimaryValue</p>
-                            <p class="result-summary">@calculationResult.Summary</p>
-                        </div>
-
-                        <div class="detail-section">
-                            <h3>Calculation details</h3>
-                            <div class="detail-list">
-                                @foreach (var detail in calculationResult.Details)
-                                {
-                                    <div class="detail-row">
-                                        <div class="detail-main">
-                                            <span class="detail-label">@detail.Label</span>
-                                            <strong>@detail.Value</strong>
-                                        </div>
-                                        <p>@detail.Explanation</p>
-                                    </div>
-                                }
-                            </div>
-                        </div>
-
-                        @if (calculationResult.MaterialComparisons is { Count: > 0 } comparisons)
-                        {
-                            <div class="detail-section comparison-section">
-                                <h3>Material comparison</h3>
-                                <p class="section-description">Compare conductor choices using the same load and route inputs.</p>
-                                <div class="comparison-grid">
-                                    @foreach (var comparison in comparisons)
-                                    {
-                                        <article class="material-card">
-                                            <div class="material-heading">
-                                                <h4>@comparison.Material</h4>
-                                                <span>@comparison.SectionMm2</span>
-                                            </div>
-                                            <dl>
-                                                <div><dt>Voltage drop</dt><dd>@comparison.VoltageDropV</dd></div>
-                                                <div><dt>Drop percentage</dt><dd>@comparison.VoltageDropPercent</dd></div>
-                                                <div><dt>Effective path resistance</dt><dd>@comparison.ResistanceOhm</dd></div>
-                                            </dl>
-                                            <p class="material-status">@comparison.Summary</p>
-                                        </article>
-                                    }
-                                </div>
-                            </div>
-                        }
-
-                        <aside class="safety-notes" aria-label="Important calculation notes">
-                            <h3>Important notes</h3>
-                            <ul>
-                                @foreach (var note in calculationResult.Notes)
-                                {
-                                    <li>@note</li>
-                                }
-                            </ul>
-                        </aside>
-                    </section>
-                }
-                else
-                {
-                    <aside class="result-placeholder">
-                        <span class="placeholder-mark" aria-hidden="true">↳</span>
-                        <h3>Your result will appear here</h3>
-                        <p>Enter the values for your installation, then calculate to see the estimate and formula breakdown.</p>
-                    </aside>
-                }
-            </div>
-        </section>
-    }
-
     <footer class="app-footer">
-        <span>For planning and learning only.</span>
-        <span>Verify electrical designs with a qualified professional.</span>
+        <span>@BulgarianText.Translate("For planning and learning only.")</span>
+        <span>@BulgarianText.Translate("Verify electrical designs with a qualified professional.")</span>
     </footer>
 </main>
 
 @code {
     private readonly string[] categoryOptions = ["All", "Cables", "Electrical", "Lighting", "Energy", "Helpers", "Converters"];
     private string activeCategory = "All";
+    private string theme = "light";
     private string searchText = string.Empty;
     private string errorMessage = string.Empty;
     private Dictionary<string, string> inputValues = new(StringComparer.Ordinal);
-    private CalculatorResult? calculationResult;
 
-    private CalculatorDefinition? SelectedCalculator { get; set; }
+    protected override void OnInitialized()
+    {
+        theme = Preferences.Default.Get("app-theme", "light");
+    }
+
+    private void SetTheme(ChangeEventArgs args)
+    {
+        theme = args.Value?.ToString() == "dark" ? "dark" : "light";
+        Preferences.Default.Set("app-theme", theme);
+    }
+
     private IEnumerable<string> Categories => categoryOptions;
 
     private IEnumerable<CalculatorDefinition> FilteredCalculators => ElectricalCalculatorService.Catalog
         .Where(calculator => activeCategory == "All" || calculator.Category == activeCategory)
         .Where(calculator => string.IsNullOrWhiteSpace(searchText)
-            || calculator.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase)
-            || calculator.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase)
-            || calculator.Category.Contains(searchText, StringComparison.OrdinalIgnoreCase));
+            || BulgarianText.Translate(calculator.Name).Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            || BulgarianText.Translate(calculator.Description).Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            || BulgarianText.Translate(calculator.Category).Contains(searchText, StringComparison.OrdinalIgnoreCase));
 
-    private void SelectCalculator(CalculatorDefinition calculator)
-    {
-        SelectedCalculator = calculator;
-        inputValues = calculator.Fields.ToDictionary(field => field.Key, field => field.DefaultValue, StringComparer.Ordinal);
-        calculationResult = null;
-        errorMessage = string.Empty;
-    }
-
-    private void SetField(string key, string value)
-    {
-        inputValues[key] = value;
-        calculationResult = null;
-        errorMessage = string.Empty;
-
-        if (key == "phase" && inputValues.ContainsKey("voltage"))
-            inputValues["voltage"] = value == "three" ? "400" : "230";
-    }
-
-    private void Calculate()
-    {
-        if (SelectedCalculator is null)
-            return;
-
-        try
-        {
-            calculationResult = ElectricalCalculationEngine.Calculate(SelectedCalculator.Id, inputValues);
-            errorMessage = string.Empty;
-        }
-        catch (ArgumentException exception)
-        {
-            calculationResult = null;
-            errorMessage = exception.Message;
-        }
-    }
-
-    private void ResetInputs()
-    {
-        if (SelectedCalculator is not null)
-            SelectCalculator(SelectedCalculator);
-    }
-
-    private void CloseCalculator()
-    {
-        SelectedCalculator = null;
-        calculationResult = null;
-        errorMessage = string.Empty;
-    }
+    private void OpenCalculator(CalculatorDefinition calculator) => Navigation.NavigateTo($"/calculator/{calculator.Id}");
 }

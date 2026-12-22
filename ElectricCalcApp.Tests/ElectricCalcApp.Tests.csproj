@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+	<TargetFramework>net10.0</TargetFramework>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<Nullable>enable</Nullable>
+	<IsPackable>false</IsPackable>
+	<IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+	<PackageReference Include="xunit" Version="2.9.2" />
+	<PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<Compile Include="..\ElectricCalcApp\Services\ElectricalCalculatorService.cs" Link="Services\ElectricalCalculatorService.cs" />
+	<Compile Include="..\ElectricCalcApp\Services\ElectricalCalculationEngine.cs" Link="Services\ElectricalCalculationEngine.cs" />
+	  <Compile Include="..\ElectricCalcApp\Services\BulgarianText.cs" Link="Services\BulgarianText.cs" />
+	  <Compile Include="..\ElectricCalcApp\Services\BulgarianResultText.cs" Link="Services\BulgarianResultText.cs" />
+  </ItemGroup>
+</Project>

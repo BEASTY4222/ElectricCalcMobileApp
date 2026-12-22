@@ -1,0 +1,215 @@
+@page "/calculator/{CalculatorId}"
+@using ElectricCalcApp.Services
+@using Microsoft.Maui.Storage
+@inject NavigationManager Navigation
+
+<PageTitle>@(Calculator is null ? "Калкулатор" : BulgarianText.Translate(Calculator.Name))</PageTitle>
+
+<main class="app-shell" data-theme="@theme">
+    <div class="settings-bar">
+        <button type="button" class="secondary-button back-button" @onclick="BackToCatalog">← Към всички калкулатори</button>
+        <label for="theme-select">@BulgarianText.Translate("Theme")</label>
+        <select id="theme-select" class="field-control theme-select" value="@theme" @onchange="SetTheme">
+            <option value="light">@BulgarianText.Translate("Light mode")</option>
+            <option value="dark">@BulgarianText.Translate("Dark mode")</option>
+        </select>
+    </div>
+
+    @if (Calculator is null)
+    {
+        <section class="result-placeholder">
+            <h1>Калкулаторът не е намерен</h1>
+            <button type="button" class="primary-button" @onclick="BackToCatalog">Назад към калкулаторите</button>
+        </section>
+    }
+    else
+    {
+        <section class="calculator-workspace" aria-labelledby="active-calculator-title">
+            <div class="workspace-heading">
+                <div class="workspace-icon" aria-hidden="true">@Calculator.Icon</div>
+                <div class="workspace-title">
+                    <p class="section-kicker">@BulgarianText.Translate(Calculator.Category)</p>
+                    <h1 id="active-calculator-title">@BulgarianText.Translate(Calculator.Name)</h1>
+                    <p>@BulgarianText.Translate(Calculator.Description)</p>
+                </div>
+            </div>
+
+            <div class="calculator-content">
+                <div class="input-panel">
+                    <h2>Входни данни</h2>
+                    <div class="input-grid">
+                        @foreach (var field in Calculator.Fields)
+                        {
+                            <label class="field-group" for="field-@field.Key">
+                                <span class="field-label">@BulgarianText.Translate(field.Label)</span>
+                                @if (field.Type == CalculatorFieldType.Choice)
+                                {
+                                    <select id="field-@field.Key" class="field-control" value="@inputValues[field.Key]" @onchange="args => SetField(field.Key, args.Value?.ToString() ?? string.Empty)">
+                                        @foreach (var option in field.Options ?? [])
+                                        {
+                                            <option value="@option.Value">@BulgarianText.Translate(option.Label)</option>
+                                        }
+                                    </select>
+                                }
+                                else
+                                {
+                                    <span class="input-with-unit">
+                                        <input id="field-@field.Key" class="field-control" type="number" step="any" min="@field.Minimum" max="@field.Maximum" inputmode="decimal" @bind="inputValues[field.Key]" @bind:event="oninput" />
+                                        @if (!string.IsNullOrWhiteSpace(field.Unit))
+                                        {
+                                            <span class="input-unit">@field.Unit</span>
+                                        }
+                                    </span>
+                                }
+                            </label>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(errorMessage))
+                    {
+                        <p class="form-error" role="alert">@errorMessage</p>
+                    }
+
+                    <div class="form-actions">
+                        <button type="button" class="primary-button" @onclick="Calculate">Изчисли <span aria-hidden="true">→</span></button>
+                        <button type="button" class="secondary-button" @onclick="ResetInputs">Изчисти</button>
+                    </div>
+                </div>
+
+                @if (calculationResult is not null)
+                {
+                    <section class="result-panel" aria-live="polite" aria-label="Резултати от изчислението">
+                        <div class="result-banner">
+                            <p class="section-kicker">РЕЗУЛТАТ</p>
+                            <p class="result-label">@BulgarianText.Translate(calculationResult.Headline)</p>
+                            <p class="result-value">@calculationResult.PrimaryValue</p>
+                            <p class="result-summary">@BulgarianResultText.Translate(calculationResult.Summary)</p>
+                        </div>
+
+                        <div class="detail-section">
+                            <h2>Подробности на изчислението</h2>
+                            <div class="detail-list">
+                                @foreach (var detail in calculationResult.Details)
+                                {
+                                    <div class="detail-row">
+                                        <div class="detail-main">
+                                            <span class="detail-label">@BulgarianResultText.Translate(detail.Label)</span>
+                                            <strong>@detail.Value</strong>
+                                        </div>
+                                        <p>@BulgarianResultText.Translate(detail.Explanation)</p>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        @if (calculationResult.MaterialComparisons is { Count: > 0 } comparisons)
+                        {
+                            <div class="detail-section comparison-section">
+                                <h2>Сравнение на материалите</h2>
+                                <div class="comparison-grid">
+                                    @foreach (var comparison in comparisons)
+                                    {
+                                        <article class="material-card">
+                                            <div class="material-heading">
+                                                <h3>@BulgarianText.Translate(comparison.Material)</h3>
+                                                <span>@comparison.SectionMm2</span>
+                                            </div>
+                                            <dl>
+                                                <div><dt>Пад на напрежение</dt><dd>@comparison.VoltageDropV</dd></div>
+                                                <div><dt>Пад в проценти</dt><dd>@comparison.VoltageDropPercent</dd></div>
+                                                <div><dt>Съпротивление на трасето</dt><dd>@comparison.ResistanceOhm</dd></div>
+                                            </dl>
+                                            <p class="material-status">@BulgarianResultText.Translate(comparison.Summary)</p>
+                                        </article>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <aside class="safety-notes" aria-label="Важни бележки за изчислението">
+                            <h2>Важни бележки</h2>
+                            <ul>
+                                @foreach (var note in calculationResult.Notes)
+                                {
+                                    <li>@BulgarianResultText.Translate(note)</li>
+                                }
+                            </ul>
+                        </aside>
+                    </section>
+                }
+                else
+                {
+                    <aside class="result-placeholder">
+                        <h2>Резултатът ще се покаже тук</h2>
+                        <p>Въведете параметрите и натиснете „Изчисли“.</p>
+                    </aside>
+                }
+            </div>
+        </section>
+    }
+</main>
+
+@code {
+    [Parameter] public string CalculatorId { get; set; } = string.Empty;
+
+    private string theme = "light";
+    private string errorMessage = string.Empty;
+    private Dictionary<string, string> inputValues = new(StringComparer.Ordinal);
+    private CalculatorResult? calculationResult;
+    private CalculatorDefinition? Calculator => ElectricalCalculatorService.Catalog.FirstOrDefault(item => item.Id == CalculatorId);
+
+    protected override void OnInitialized()
+    {
+        theme = Preferences.Default.Get("app-theme", "light");
+    }
+
+    protected override void OnParametersSet()
+    {
+        inputValues = Calculator?.Fields.ToDictionary(field => field.Key, field => field.DefaultValue, StringComparer.Ordinal) ?? new(StringComparer.Ordinal);
+        calculationResult = null;
+        errorMessage = string.Empty;
+    }
+
+    private void SetTheme(ChangeEventArgs args)
+    {
+        theme = args.Value?.ToString() == "dark" ? "dark" : "light";
+        Preferences.Default.Set("app-theme", theme);
+    }
+
+    private void SetField(string key, string value)
+    {
+        inputValues[key] = value;
+        calculationResult = null;
+        errorMessage = string.Empty;
+
+        if (key == "phase" && inputValues.ContainsKey("voltage"))
+            inputValues["voltage"] = value == "three" ? "400" : "230";
+    }
+
+    private void Calculate()
+    {
+        if (Calculator is null)
+            return;
+
+        try
+        {
+            calculationResult = ElectricalCalculationEngine.Calculate(Calculator.Id, inputValues);
+            errorMessage = string.Empty;
+        }
+        catch (ArgumentException exception)
+        {
+            calculationResult = null;
+            errorMessage = BulgarianText.Translate(exception.Message);
+        }
+    }
+
+    private void ResetInputs()
+    {
+        if (Calculator is not null)
+            inputValues = Calculator.Fields.ToDictionary(field => field.Key, field => field.DefaultValue, StringComparer.Ordinal);
+        calculationResult = null;
+        errorMessage = string.Empty;
+    }
+
+    private void BackToCatalog() => Navigation.NavigateTo("/");
+}
